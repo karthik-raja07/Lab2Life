@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lab2Life</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+    }
+
+    p.subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 15px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      resize: vertical;
+    }
+
+    button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 14px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #4338ca;
+    }
+
+    .output {
+      margin-top: 30px;
+      padding: 20px;
+      background: #f9fafb;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      line-height: 1.6;
+      color: #111;
+      border-left: 4px solid #4f46e5;
+    }
+
+    .loading {
+      color: #555;
+      font-style: italic;
+    }
+
+    .footer {
+      margin-top: 30px;
+      font-size: 12px;
+      color: #777;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Lab2Life</h1>
+    <p class="subtitle">
+      Turn confusing medical reports into simple, safe lifestyle guidance
+    </p>
+
+    <textarea
+      id="report"
+      rows="8"
+      placeholder="Paste your medical report here (example: Hemoglobin, Cholesterol, Sugar levels)..."
+    ></textarea>
+
+    <button onclick="generatePlan()">Generate Lifestyle Plan</button>
+
+    <div id="output" class="output"></div>
+
+    <div class="footer">
+      ⚠️ Educational use only. Not a substitute for professional medical advice.
+    </div>
+  </div>
+
+  <script>
+    async function generatePlan() {
+      const report = document.getElementById("report").value;
+      const output = document.getElementById("output");
+
+      if (!report.trim()) {
+        output.innerText = "Please paste a medical report first.";
+        return;
+      }
+
+      output.innerHTML = "<span class='loading'>Analyzing report and generating lifestyle plan...</span>";
+
+      const prompt = `
+You are a calm health assistant for patients.
+
+Read the medical report and give a SHORT, EASY-TO-READ response.
+Avoid long explanations and medical jargon.
+
+Respond ONLY in this format:
+
+🟢 Summary (2 lines max)
+- What looks okay
+- What needs attention
+
+🥗 Daily Habits
+- 3 diet tips
+- 2 activity tips
+- 1 sleep or hydration tip
+
+🚫 Avoid
+- 2 things to avoid
+
+🩺 Doctor Check
+- When to consult a doctor
+- 2 questions to ask
+
+Rules:
+- No diagnosis
+- No medicine names
+- No long paragraphs
+- Use bullet points only
+- Keep total response under 200 words
+
+Medical Report:
+${report}
+
+`;
+
+      try {
+        const response = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyAVpgNFSJYgLFPwX15VSvda68ju8Q8YC04",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (data.error) {
+          output.innerText = "API Error: " + JSON.stringify(data.error);
+          return;
+        }
+
+        output.innerText =
+          data.candidates[0].content.parts[0].text;
+
+      } catch (err) {
+        output.innerText = "Error occurred: " + err;
+      }
+    }
+  </script>
+</body>
+</html>
